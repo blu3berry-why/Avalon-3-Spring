@@ -32,8 +32,8 @@ class GameController(val gameService: IGameService) {
 
 
     @PostMapping("/{lobbyCode}/assassin")
-    fun assassin(@PathVariable lobbyCode: String, @RequestBody guess: AssassinGuess): Message =
-        gameService.guess(lobbyCode, guess)
+    fun assassin(@PathVariable lobbyCode: String, @RequestBody guess: AssassinGuess, @RequestHeader("Avalon-Header-Logged-In-User-Username") username: String): Message =
+        gameService.guess(lobbyCode, guess, username)
 
 
 }
