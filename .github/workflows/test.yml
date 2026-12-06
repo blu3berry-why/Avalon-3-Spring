@@ -26,7 +26,7 @@ jobs:
 
       # Caches Gradle distribution, dependencies, and build caches.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Build and test
         run: ./gradlew build --continue
