@@ -2,7 +2,9 @@ package blu3berry.why.avalon.tests.db.lobby
 
 import blu3berry.why.avalon.api.errorhandling.exceptions.ConflictException
 import blu3berry.why.avalon.mockdata.builders.LobbyBuilder
+import blu3berry.why.avalon.model.db.UserRoleMap
 import blu3berry.why.avalon.model.db.lobby.extensions.voteOnAdventure
+import blu3berry.why.avalon.model.enums.ROLE
 import blu3berry.why.avalon.model.enums.SCORE
 import blu3berry.why.avalon.model.enums.WINNER
 import blu3berry.why.avalon.model.network.SingleVote
@@ -257,7 +259,7 @@ class LobbyAdventureVoteTest {
     }
 
     @Test
-    fun `voteOnAdventure should declare good as the winner when good scores reach the winning threshold`() {
+    fun `voteOnAdventure should declare good as the winner on the third success when nobody is the assassin`() {
         val currentAdventure = 4
 
         // Create a test instance of the Lobby class
@@ -290,5 +292,46 @@ class LobbyAdventureVoteTest {
         assertEquals(WINNER.GOOD, lobby.info.winner)
     }
 
+
+
+    @Test
+    fun `voteOnAdventure on the third success opens the assassin phase when an assassin is in the game`() {
+        val lobby = LobbyBuilder("lobby_vote_on_adventure_test")
+            .info {
+                king = "Player1"
+                isAdventure = true
+                currentRound = 4
+                this.currentAdventure = 4
+                playersName = mutableListOf("Player1", "Player2", "Player3", "Player4", "Player5")
+                scores = mutableListOf(SCORE.EVIL, SCORE.GOOD, SCORE.GOOD, SCORE.UNDECIDED, SCORE.UNDECIDED)
+            }
+            .addAdventureVote { }
+            .addAdventureVote { }
+            .addAdventureVote { }
+            .addAdventureVote {
+                king = "Player1"
+                chosen = mutableListOf("Player1", "Player2", "Player3")
+                results = mutableListOf(SingleVote("Player1", true), SingleVote("Player2", true))
+            }
+            .apply {
+                userRoles = mutableListOf(
+                    UserRoleMap("Player1", ROLE.MERLIN),
+                    UserRoleMap("Player2", ROLE.SERVANT_OF_ARTHUR),
+                    UserRoleMap("Player3", ROLE.PERCIVAL),
+                    UserRoleMap("Player4", ROLE.ASSASSIN),
+                    UserRoleMap("Player5", ROLE.MORGANA),
+                )
+            }
+            .build()
+
+        lobby.voteOnAdventure(SingleVote(username = "Player3", uservote = true))
+
+        assertEquals(SCORE.GOOD, lobby.info.scores[3])
+        assertEquals(WINNER.NOT_DECIDED, lobby.info.winner)
+        assertFalse(lobby.info.assassinHasGuessed)
+        // The game is waiting for the assassin, so no new round starts.
+        assertEquals("Player1", lobby.info.king)
+        assertEquals(4, lobby.info.currentRound)
+    }
 
 }

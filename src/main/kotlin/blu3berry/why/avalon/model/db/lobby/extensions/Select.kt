@@ -5,6 +5,8 @@ import blu3berry.why.avalon.model.db.lobby.Lobby
 import blu3berry.why.avalon.model.helpers.Constants
 
 internal fun Lobby.select_impl(chosen: List<String>, username:String) {
+    checkGameStillOpen()
+
     if(this.info.king != username)
         ConflictException.Throw("You are not the king!")
 

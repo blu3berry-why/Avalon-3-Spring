@@ -4,6 +4,8 @@ import blu3berry.why.avalon.api.errorhandling.exceptions.ConflictException
 import blu3berry.why.avalon.model.db.UserRoleMap
 import blu3berry.why.avalon.model.db.lobby.Lobby
 import blu3berry.why.avalon.model.enums.ROLE
+import blu3berry.why.avalon.model.enums.SCORE
+import blu3berry.why.avalon.model.enums.WINNER
 import blu3berry.why.avalon.model.helpers.Constants
 import blu3berry.why.avalon.model.network.RoundVote
 
@@ -78,7 +80,8 @@ private fun Lobby.randomizeRoles() {
 
 
 private fun Lobby.checkStartingConditions() {
-    if (this.info.started)
+    // A finished game may be followed by the next one in the same lobby; a running one may not be restarted.
+    if (this.info.started && !hasWinner)
         ConflictException.Throw("Lobby has already started")
 
     val minimumPlayersNeeded = 5
@@ -110,12 +113,32 @@ internal fun Lobby.setPlayerSelectNum(){
     this.info.playerSelectNum = Constants.adventureLimit[playerSize].limits[this.selectionRound]
 }
 
+// Clears everything the previous game left behind; players and settings stay. A no-op on a fresh lobby.
+private fun Lobby.resetGameState() {
+    this.info.winner = WINNER.NOT_DECIDED
+    this.info.scores = MutableList(5) { SCORE.UNDECIDED }
+    this.info.isAdventure = false
+    this.info.currentAdventure = 0
+    this.info.failCounter = 0
+    this.info.selectedForAdventure = mutableListOf()
+    this.info.assassinHasGuessed = false
+    this.votes.clear()
+    this.adventureVotes.clear()
+    this.userRoles.clear()
+    this.selectionRound = 1
+}
+
 internal fun Lobby.start_impl() {
     checkStartingConditions()
 
+    // Arnold's ability: whoever was Arnold in the game that just ended is the first king of this one.
+    val previousArnold = this.userRoles.firstOrNull { it.role == ROLE.ARNOLD }?.userName
+
+    resetGameState()
+
     this.info.started = true
     // might should be randomised
-    val firstPlayerName = this.info.playersName[0]
+    val firstPlayerName = previousArnold?.takeIf { it in this.info.playersName } ?: this.info.playersName[0]
 
     setKing(firstPlayerName)
 
