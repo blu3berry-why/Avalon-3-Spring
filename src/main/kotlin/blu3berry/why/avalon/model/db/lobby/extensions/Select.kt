@@ -13,15 +13,11 @@ internal fun Lobby.select_impl(chosen: List<String>, username:String) {
     if(chosen.toSet().size != chosen.size)
         ConflictException.Throw("Repeated usernames!")
 
-    if (chosen.size != Constants.getAdventreimit(playerSize, info.currentRound))
-        ConflictException.Throw(
-            "This is not the required amount of people! Required: ${
-                Constants.getAdventreimit(
-                    playerSize,
-                    info.currentRound
-                )
-            }, but found: ${chosen.size}!"
-        )
+    // Team size follows the quest (selectionRound), not the vote round (currentRound):
+    // currentRound also counts rejected votes, so it ran ahead of the quest after a rejection.
+    val required = Constants.getAdventreimit(playerSize, selectionRound)
+    if (chosen.size != required)
+        ConflictException.Throw("This is not the required amount of people! Required: $required, but found: ${chosen.size}!")
 
     if (currentChosen.isNotEmpty())
         ConflictException.Throw("The king has already chosen")
