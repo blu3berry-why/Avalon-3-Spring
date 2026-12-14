@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mock
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.ApplicationEventPublisher
 
 @SpringBootTest
 class LobbyServiceTest {
@@ -30,7 +32,7 @@ class LobbyServiceTest {
     @BeforeEach
     fun setup(){
         MockitoAnnotations.openMocks(this)
-        lobbyService = LobbyService(randomizeService,lobbyRepository)
+        lobbyService = LobbyService(randomizeService, lobbyRepository, mock(ApplicationEventPublisher::class.java))
     }
     @Test
     fun `test getLobbySettings returns correct settings`() {
