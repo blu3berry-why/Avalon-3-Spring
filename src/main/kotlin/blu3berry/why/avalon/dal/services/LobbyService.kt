@@ -1,5 +1,6 @@
 package blu3berry.why.avalon.dal.services
 
+import blu3berry.why.avalon.dal.events.GameStateChanged
 import blu3berry.why.avalon.dal.interfaces.ILobbyOperations
 import blu3berry.why.avalon.dal.interfaces.ILobbyService
 import blu3berry.why.avalon.dal.repository.LobbyRepository
@@ -8,13 +9,15 @@ import blu3berry.why.avalon.model.db.lobby.extensions.start
 import blu3berry.why.avalon.model.enums.SCORE
 import blu3berry.why.avalon.model.network.Info
 import blu3berry.why.avalon.model.network.Settings
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 
 @Service
 class LobbyService(
     val randomizeService: RandomizeService,
-    override val lobbyRepository: LobbyRepository
+    override val lobbyRepository: LobbyRepository,
+    private val events: ApplicationEventPublisher,
     )
     : ILobbyOperations, ILobbyService
 {
@@ -29,6 +32,7 @@ class LobbyService(
             lobby.info.playersName.add(username)
         }
         lobbyRepository.save(lobby)
+        events.publishEvent(GameStateChanged(lobby.lobbyCode))
         return true
     }
 
@@ -38,6 +42,7 @@ class LobbyService(
             lobby.info.playersName.remove(username)
         }
         lobbyRepository.save(lobby)
+        events.publishEvent(GameStateChanged(lobby.lobbyCode))
         return true
     }
 
@@ -45,6 +50,8 @@ class LobbyService(
         val lobby = lobbyByCode(lobbyCode)
             lobby.start()
         lobbyRepository.save(lobby)
+        // Covers both the first start and "play again" on a finished game.
+        events.publishEvent(GameStateChanged(lobby.lobbyCode))
     }
 
     override fun updateSettings(lobbyCode: String, settings: Settings){

@@ -27,6 +27,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.*
 import org.mockito.MockitoAnnotations
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.boot.test.context.SpringBootTest
 
 
@@ -46,7 +47,7 @@ class GameServiceTest {
     @BeforeEach
     fun setup(){
         MockitoAnnotations.openMocks(this)
-        gameService = GameService(lobbyRepository)
+        gameService = GameService(lobbyRepository, mock(ApplicationEventPublisher::class.java))
 
         testLobby= MockLobbies.normalLobby()
         `when`(lobbyRepository.findLobbyByLobbyCode("test_lobby_code")).thenReturn(testLobby)
