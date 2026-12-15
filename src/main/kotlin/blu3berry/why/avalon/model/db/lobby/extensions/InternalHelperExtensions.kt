@@ -1,6 +1,9 @@
 package blu3berry.why.avalon.model.db.lobby.extensions
 
+import blu3berry.why.avalon.api.errorhandling.exceptions.ConflictException
 import blu3berry.why.avalon.model.db.lobby.Lobby
+import blu3berry.why.avalon.model.enums.ROLE
+import blu3berry.why.avalon.model.enums.SCORE
 import blu3berry.why.avalon.model.enums.WINNER
 import blu3berry.why.avalon.model.network.RoundVote
 
@@ -52,5 +55,22 @@ internal fun Lobby.startAdventure() {
     addNewAdventureVoteRound()
 }
 
-private val Lobby.hasWinner: Boolean
+internal val Lobby.hasWinner: Boolean
     get() = this.info.winner != WINNER.NOT_DECIDED
+
+internal val Lobby.goodHasThreeSuccesses: Boolean
+    get() = this.info.scores.count { it == SCORE.GOOD } >= 3
+
+internal val Lobby.hasAssassin: Boolean
+    get() = this.userRoles.any { it.role == ROLE.ASSASSIN }
+
+// Derived on purpose (no stored flag): the mobile client derives the same phase from the same fields.
+internal val Lobby.isAssassinPhase: Boolean
+    get() = !hasWinner && goodHasThreeSuccesses && !this.info.assassinHasGuessed
+
+internal fun Lobby.checkGameStillOpen() {
+    if (hasWinner)
+        ConflictException.Throw("The game is over")
+    if (isAssassinPhase)
+        ConflictException.Throw("The game is in the assassin phase")
+}

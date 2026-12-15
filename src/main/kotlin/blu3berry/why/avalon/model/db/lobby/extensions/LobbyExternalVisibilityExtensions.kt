@@ -15,6 +15,8 @@ fun Lobby.select(chosen:List<String>, username: String) = this.select_impl(chose
 
 fun Lobby.start() = this.start_impl()
 
+fun Lobby.assassinGuess(guessedUsername: String, username: String) = this.assassinGuess_impl(guessedUsername, username)
+
 //NOTE: could be private at this time, but later we probably will use it as a public function
 fun Lobby.setKing(playerName: String) {
     this.info.king = playerName
