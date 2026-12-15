@@ -22,6 +22,8 @@ private fun Lobby.failedToSelectForAdventure() {
 }
 
 internal fun Lobby.vote_impl(vote: SingleVote) {
+    checkGameStillOpen()
+
     addVoteIfNotAlreadyVoted(vote)
 
     val everybodyVoted = currentResults.size == this.playerSize
