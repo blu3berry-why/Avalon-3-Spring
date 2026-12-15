@@ -13,5 +13,5 @@ interface IGameService {
 
     fun adventureVote(lobbyCode: String, vote: SingleVote): Message
 
-    fun guess(lobbyCode: String, guess: AssassinGuess): Message
+    fun guess(lobbyCode: String, guess: AssassinGuess, username: String): Message
 }

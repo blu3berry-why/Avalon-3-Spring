@@ -11,6 +11,7 @@ import blu3berry.why.avalon.model.db.UserRoleMap
 import blu3berry.why.avalon.model.db.lobby.Lobby
 import blu3berry.why.avalon.model.db.lobby.extensions.currentChosen
 import blu3berry.why.avalon.model.enums.ROLE
+import blu3berry.why.avalon.model.enums.SCORE
 import blu3berry.why.avalon.model.enums.WINNER
 import blu3berry.why.avalon.model.network.AssassinGuess
 import blu3berry.why.avalon.model.network.Message
@@ -26,6 +27,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.*
 import org.mockito.MockitoAnnotations
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.boot.test.context.SpringBootTest
 
 
@@ -45,7 +47,7 @@ class GameServiceTest {
     @BeforeEach
     fun setup(){
         MockitoAnnotations.openMocks(this)
-        gameService = GameService(lobbyRepository)
+        gameService = GameService(lobbyRepository, mock(ApplicationEventPublisher::class.java))
 
         testLobby= MockLobbies.normalLobby()
         `when`(lobbyRepository.findLobbyByLobbyCode("test_lobby_code")).thenReturn(testLobby)
@@ -762,16 +764,41 @@ class GameServiceTest {
         assertEquals(2, updatedLobby?.info?.playerSelectNum)
     }
 
+    private fun goodThreeSuccesses() =
+        mutableListOf(SCORE.GOOD, SCORE.GOOD, SCORE.GOOD, SCORE.UNDECIDED, SCORE.UNDECIDED)
+
+    @Test
+    fun `test guess from someone who is not the assassin is rejected`() {
+        val lobbyCode = "lobby123"
+        val lobby = LobbyBuilder(lobbyCode)
+            .info { scores = goodThreeSuccesses() }
+            .apply {
+                userRoles.addAll(
+                    mutableListOf(UserRoleMap("player_merlin", ROLE.MERLIN), UserRoleMap("player_assassin", ROLE.ASSASSIN))
+                )
+            }
+            .build()
+        `when`(lobbyRepository.findLobbyByLobbyCode(lobbyCode)).thenReturn(lobby)
+
+        assertThrows(ConflictException::class.java) {
+            gameService.guess(lobbyCode, AssassinGuess("player_merlin"), "player_merlin")
+        }
+        assertEquals(WINNER.NOT_DECIDED, lobby.info.winner)
+        verify(lobbyRepository, never()).save(lobby)
+    }
+
     @Test
     fun `test guess sets winner to EVIL if guess is Merlin`() {
         // Arrange
         val lobbyCode = "lobby123"
         val guess = AssassinGuess("player_merlin")
         val lobby = LobbyBuilder(lobbyCode)
+            .info { scores = goodThreeSuccesses() }
             .apply {
                 userRoles.addAll(
                     mutableListOf(
-                        UserRoleMap("player1" , ROLE.SERVANT_OF_ARTHUR), UserRoleMap("player_merlin",ROLE.MERLIN))
+                        UserRoleMap("player1" , ROLE.SERVANT_OF_ARTHUR), UserRoleMap("player_merlin",ROLE.MERLIN),
+                        UserRoleMap("player_assassin", ROLE.ASSASSIN))
                     )
             }
 
@@ -780,7 +807,7 @@ class GameServiceTest {
         `when`( lobbyRepository.findLobbyByLobbyCode(lobbyCode) ).thenReturn(lobby)
 
         // Act
-        val result = gameService.guess(lobbyCode, guess)
+        val result = gameService.guess(lobbyCode, guess, "player_assassin")
 
         // Assert
         assertEquals(Message.OK, result)
@@ -793,10 +820,12 @@ class GameServiceTest {
         val lobbyCode = "lobby123"
         val guess = AssassinGuess("player_not_merlin")
         val lobby = LobbyBuilder(lobbyCode)
+            .info { scores = goodThreeSuccesses() }
             .apply {
                 userRoles.addAll(
                     mutableListOf(
-                        UserRoleMap("player_not_merlin" , ROLE.SERVANT_OF_ARTHUR), UserRoleMap("player2",ROLE.MERLIN))
+                        UserRoleMap("player_not_merlin" , ROLE.SERVANT_OF_ARTHUR), UserRoleMap("player2",ROLE.MERLIN),
+                        UserRoleMap("player_assassin", ROLE.ASSASSIN))
                 )
             }
 
@@ -805,7 +834,7 @@ class GameServiceTest {
         `when`( lobbyRepository.findLobbyByLobbyCode(lobbyCode) ).thenReturn(lobby)
 
         // Act
-        val result = gameService.guess(lobbyCode, guess)
+        val result = gameService.guess(lobbyCode, guess, "player_assassin")
 
         // Assert
         assertEquals(Message.OK, result)

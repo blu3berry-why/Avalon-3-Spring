@@ -17,7 +17,8 @@ private fun List<UserRoleMap>.mapToUsername() =
 internal fun Lobby.sees_impl(role: ROLE, username: String): List<String> {
     return when {
         role.isMerlin -> getAllEvilUsers().filter { it.role.isMordred.not() }
-        role.isOberon -> getAllEvilUsers().filter { it.role.isOberon.not() }
+        // Oberon is a loner: hidden from the other evil players and sees none of them.
+        role.isOberon -> listOf()
         role.isEvil -> getAllEvilUsers().filter { it.role.isOberon.not() && it.userName != username }
         role.isPercival -> userRoles.filter { it.role.looksLikeMerlin }
         else -> listOf()

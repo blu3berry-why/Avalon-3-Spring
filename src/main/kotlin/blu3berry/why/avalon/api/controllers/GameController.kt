@@ -22,18 +22,19 @@ class GameController(val gameService: IGameService) {
         gameService.select(lobbyCode, selected, username)
 
 
+    // The voter is the caller from the identity header; a username in the body is ignored.
     @PostMapping("/{lobbyCode}/vote")
-    fun vote(@PathVariable lobbyCode: String, @RequestBody vote: SingleVote): Message =
-        gameService.vote(lobbyCode, vote)
+    fun vote(@PathVariable lobbyCode: String, @RequestBody vote: VoteRequest, @RequestHeader("Avalon-Header-Logged-In-User-Username") username: String): Message =
+        gameService.vote(lobbyCode, SingleVote(username, vote.uservote))
 
     @PostMapping("/{lobbyCode}/adventureVote")
-    fun adventure(@PathVariable lobbyCode: String, @RequestBody vote: SingleVote): Message =
-        gameService.adventureVote(lobbyCode, vote)
+    fun adventure(@PathVariable lobbyCode: String, @RequestBody vote: VoteRequest, @RequestHeader("Avalon-Header-Logged-In-User-Username") username: String): Message =
+        gameService.adventureVote(lobbyCode, SingleVote(username, vote.uservote))
 
 
     @PostMapping("/{lobbyCode}/assassin")
-    fun assassin(@PathVariable lobbyCode: String, @RequestBody guess: AssassinGuess): Message =
-        gameService.guess(lobbyCode, guess)
+    fun assassin(@PathVariable lobbyCode: String, @RequestBody guess: AssassinGuess, @RequestHeader("Avalon-Header-Logged-In-User-Username") username: String): Message =
+        gameService.guess(lobbyCode, guess, username)
 
 
 }

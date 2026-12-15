@@ -1,20 +1,25 @@
 package blu3berry.why.avalon.dal.services
 
 
+import blu3berry.why.avalon.dal.events.GameStateChanged
 import blu3berry.why.avalon.dal.interfaces.IGameService
 import blu3berry.why.avalon.dal.interfaces.ILobbyOperations
 import blu3berry.why.avalon.dal.repository.LobbyRepository
 import blu3berry.why.avalon.model.db.UserRoleMap
+import blu3berry.why.avalon.model.db.lobby.extensions.assassinGuess
 import blu3berry.why.avalon.model.db.lobby.extensions.sees
 import blu3berry.why.avalon.model.db.lobby.extensions.select
 import blu3berry.why.avalon.model.db.lobby.extensions.vote
 import blu3berry.why.avalon.model.db.lobby.extensions.voteOnAdventure
-import blu3berry.why.avalon.model.enums.WINNER
 import blu3berry.why.avalon.model.network.*
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 @Service
-class GameService(override val lobbyRepository: LobbyRepository) : ILobbyOperations, IGameService {
+class GameService(
+    override val lobbyRepository: LobbyRepository,
+    private val events: ApplicationEventPublisher,
+) : ILobbyOperations, IGameService {
 
     override fun getGameInfo(lobbyCode: String): Info {
         return lobbyByCode(lobbyCode).info
@@ -33,6 +38,7 @@ class GameService(override val lobbyRepository: LobbyRepository) : ILobbyOperati
         lobbyByCode(lobbyCode).let {
             it.select(selected, username)
             lobbyRepository.save(it)
+            events.publishEvent(GameStateChanged(it.lobbyCode))
         }
         return Message.OK
     }
@@ -41,6 +47,7 @@ class GameService(override val lobbyRepository: LobbyRepository) : ILobbyOperati
         lobbyByCode(lobbyCode).let {
             it.vote(vote)
             lobbyRepository.save(it)
+            events.publishEvent(GameStateChanged(it.lobbyCode))
         }
         return Message.OK
     }
@@ -49,22 +56,18 @@ class GameService(override val lobbyRepository: LobbyRepository) : ILobbyOperati
         lobbyByCode(lobbyCode).let {
             it.voteOnAdventure(vote)
             lobbyRepository.save(it)
+            events.publishEvent(GameStateChanged(it.lobbyCode))
         }
         return Message.OK
     }
 
-    override fun guess(lobbyCode: String, guess: AssassinGuess): Message {
-        val lobby = lobbyByCode(lobbyCode)
-        val guessRole = lobby.userRoles.first { it.userName == guess.guess }.role
-
-        if (guessRole.isMerlin)
-            lobby.info.winner = WINNER.EVIL
-        else
-            lobby.info.winner = WINNER.GOOD
-
-        lobbyRepository.save(lobby)
+    override fun guess(lobbyCode: String, guess: AssassinGuess, username: String): Message {
+        lobbyByCode(lobbyCode).let {
+            it.assassinGuess(guess.guess, username)
+            lobbyRepository.save(it)
+            events.publishEvent(GameStateChanged(it.lobbyCode))
+        }
         return Message.OK
-
     }
 
 

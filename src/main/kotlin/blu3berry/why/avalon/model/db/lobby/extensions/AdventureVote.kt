@@ -40,8 +40,10 @@ private fun Lobby.checkWinEvil() {
         this.info.winner = WINNER.EVIL
 }
 
+// Good's third success does not end the game: the assassin still gets a guess.
+// Without an assassin in the game nobody can guess, so good wins on the spot.
 private fun Lobby.checkWinGood() {
-    if (this.info.scores.filter { it == SCORE.GOOD }.size >= 3)
+    if (goodHasThreeSuccesses && !hasAssassin)
         this.info.winner = WINNER.GOOD
 }
 
@@ -51,6 +53,8 @@ private fun Lobby.checkWin() {
 }
 
 internal fun Lobby.voteOnAdventure_impl(vote: SingleVote) {
+    checkGameStillOpen()
+
     if (info.isAdventure.not())
         ConflictException.Throw("There is no adventure going on")
 
@@ -81,6 +85,10 @@ internal fun Lobby.voteOnAdventure_impl(vote: SingleVote) {
         }
 
         checkWin()
+
+        // The game is decided or waiting for the assassin: no next round, the king stays put.
+        if (hasWinner || isAssassinPhase)
+            return
 
         nextRound()
     }

@@ -130,4 +130,40 @@ class LobbySelectTest {
         assertEquals("The king has already chosen", exception.message)
     }
 
+    // After a rejected team vote the vote round (currentRound) moves on, but the quest
+    // (selectionRound) does not, so the required team size must stay that quest's size.
+    private fun lobbyAfterOneRejectedVote() = LobbyBuilder("lobby_select_after_rejection")
+        .info {
+            king = "Player2"
+            currentRound = 2
+            playersName = mutableListOf("Player1", "Player2", "Player3", "Player4", "Player5", )
+            selectedForAdventure = mutableListOf()
+        }
+        .addVote { king = "Player1" }
+        .addVote { king = "Player2" }
+        .build()
+        .apply { selectionRound = 1 }
+
+    @Test
+    fun `after a rejected vote the king still picks the current quest's team size`() {
+        val lobby = lobbyAfterOneRejectedVote()
+
+        lobby.select(listOf("Player3", "Player4"), "Player2")
+
+        assertEquals(listOf("Player3", "Player4"), lobby.info.selectedForAdventure)
+    }
+
+    @Test
+    fun `after a rejected vote the next quest's team size is refused`() {
+        val lobby = lobbyAfterOneRejectedVote()
+
+        val exception = assertThrows<ConflictException> {
+            lobby.select(listOf("Player3", "Player4", "Player5"), "Player2")
+        }
+
+        assertEquals(
+            "This is not the required amount of people! Required: 2, but found: 3!",
+            exception.message
+        )
+    }
 }
