@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "blu3berry.why"
-version = "0.1.0" // x-release-please-version
+version = "0.2.0" // x-release-please-version
 java.sourceCompatibility = JavaVersion.VERSION_17
 
 // Only the boot jar; the -plain.jar would break the Dockerfile's *.jar copy
