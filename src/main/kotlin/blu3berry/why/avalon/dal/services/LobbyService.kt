@@ -1,5 +1,6 @@
 package blu3berry.why.avalon.dal.services
 
+import blu3berry.why.avalon.api.errorhandling.exceptions.ConflictException
 import blu3berry.why.avalon.dal.events.GameStateChanged
 import blu3berry.why.avalon.dal.interfaces.ILobbyOperations
 import blu3berry.why.avalon.dal.interfaces.ILobbyService
@@ -29,6 +30,9 @@ class LobbyService(
     override fun joinLobby(lobbyCode: String, username: String) : Boolean{
         val lobby = lobbyByCode(lobbyCode)
         if (!lobby.info.playersName.contains(username)){
+            // A player added after Start has no role, so GET /game/{code}/character would 500.
+            // Rejoin of a player already in the lobby stays allowed.
+            if (lobby.info.started) ConflictException.Throw("Game has already started")
             lobby.info.playersName.add(username)
         }
         lobbyRepository.save(lobby)
