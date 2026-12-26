@@ -1,6 +1,7 @@
 package blu3berry.why.avalon.tests.services
 
 
+import blu3berry.why.avalon.api.errorhandling.exceptions.ConflictException
 import blu3berry.why.avalon.dal.services.LobbyService
 import blu3berry.why.avalon.dal.services.RandomizeService
 import blu3berry.why.avalon.dal.repository.LobbyRepository
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mock
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -79,6 +81,7 @@ class LobbyServiceTest {
         val lobbyCode = "lobby123"
         val username = "player4"
         val lobby = LobbyBuilder(lobbyCode)
+            .info { started = false }
             .build()
         `when`(lobbyRepository.findLobbyByLobbyCode(lobbyCode)).thenReturn(lobby)
 
@@ -92,18 +95,36 @@ class LobbyServiceTest {
     }
 
     @Test
+    fun `test joinLobby new player after start is refused`() {
+        val lobbyCode = "lobby123"
+        val lobby = LobbyBuilder(lobbyCode)
+            .info {
+                started = true
+                playersName = mutableListOf("player1")
+            }
+            .build()
+        `when`(lobbyRepository.findLobbyByLobbyCode(lobbyCode)).thenReturn(lobby)
+
+        assertThrows(ConflictException::class.java) { lobbyService.joinLobby(lobbyCode, "latecomer") }
+
+        assertFalse(lobby.info.playersName.contains("latecomer"))
+        verify(lobbyRepository, never()).save(lobby)
+    }
+
+    @Test
     fun `test joinLobby player already in lobby`() {
         // Arrange
         val lobbyCode = "lobby123"
         val username = "player4"
         val lobby = LobbyBuilder(lobbyCode)
             .info{
+                started = true
                 playersName = mutableListOf("player4")
             }
             .build()
         `when`(lobbyRepository.findLobbyByLobbyCode(lobbyCode)).thenReturn(lobby)
 
-        // Act
+        // Act: rejoin of an existing player stays allowed even after Start
         val result = lobbyService.joinLobby(lobbyCode, username)
 
         // Assert
